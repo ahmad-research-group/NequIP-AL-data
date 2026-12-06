@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+
+import os
+import glob
+
+def read_energies(filename):
+    """Read image energies from final_image_energies.txt."""
+    energies = []
+
+    with open(filename, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+
+            parts = line.split()
+            if len(parts) >= 2:
+                image = int(parts[0])
+                energy = float(parts[1])
+                energies.append((image, energy))
+
+    energies.sort(key=lambda x: x[0])
+    return energies
+
+
+def main():
+    neb_dirs = sorted(glob.glob("neb_out_*"))
+
+    if not neb_dirs:
+        print("No neb_out_* directories found.")
+        return
+
+    print(f"{'Directory':<20} {'Barrier (eV)':>15}")
+
+    for neb_dir in neb_dirs:
+        filename = os.path.join(neb_dir, "final_image_energies.txt")
+
+        if not os.path.isfile(filename):
+            print(f"{neb_dir:<20} {'Missing file'}")
+            continue
+
+        try:
+            energies = read_energies(filename)
+
+            if len(energies) < 2:
+                print(f"{neb_dir:<20} {'Not enough data'}")
+                continue
+
+            energy_values = [e for _, e in energies]
+
+            initial_energy = energy_values[0]
+            max_energy = max(energy_values)
+
+            barrier = max_energy - initial_energy
+
+            print(f"{neb_dir:<20} {barrier:15.6f}")
+
+        except Exception as e:
+            print(f"{neb_dir:<20} Error: {e}")
+
+
+if __name__ == "__main__":
+    main()
